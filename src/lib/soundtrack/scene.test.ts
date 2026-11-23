@@ -17,10 +17,12 @@ describe('which piece belongs to a moment', () => {
     expect(sceneFor({ path: '/player', ...idle })).toBe('arrival')
   })
 
-  it('lets a running session outrank wherever they have wandered to', () => {
+  it('keeps a session silent unless music was asked for, wherever they wander', () => {
     for (const path of ['/player', '/library', '/create', '/about']) {
-      expect(sceneFor({ path, status: 'playing'})).toBe('listening')
-      expect(sceneFor({ path, status: 'paused'})).toBe('listening')
+      expect(sceneFor({ path, status: 'playing' })).toBe('silent')
+      expect(sceneFor({ path, status: 'paused' })).toBe('silent')
+      expect(sceneFor({ path, status: 'playing', sessionMusic: true })).toBe('listening')
+      expect(sceneFor({ path, status: 'paused', sessionMusic: true })).toBe('listening')
     }
   })
 

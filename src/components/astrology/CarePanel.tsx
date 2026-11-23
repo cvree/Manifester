@@ -60,7 +60,7 @@ export function CarePanel({ natal, horoscope }: CarePanelProps) {
       breathingEnabled: true,
       breathPattern: plan.breath.preset.pattern,
     })
-    prime()
+    prime('session')
     updateDraft({
       text: withVoice ? plan.session.line : '',
       title: withVoice ? plan.session.label : plan.breath.preset.name,

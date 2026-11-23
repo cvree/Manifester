@@ -172,8 +172,13 @@ export type SessionStatus = 'idle' | 'playing' | 'paused' | 'complete'
  */
 export type PreviewState = 'idle' | 'loading' | 'playing'
 
+/**
+ * Silent. Nothing plays under the voice until somebody chooses it; the track
+ * id is kept so that turning sound on lands on Moon Garden rather than on an
+ * empty picker. See `lib/quiet.ts`.
+ */
 export const DEFAULT_SOUND: SoundConfig = {
-  mode: 'single',
+  mode: 'off',
   trackId: 'moon-garden',
   playlist: [],
   repeat: 'all',

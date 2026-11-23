@@ -110,6 +110,16 @@ export interface Preferences {
    * it, and is simply the app remembering if they have.
    */
   musicChosen: boolean
+  /**
+   * Whether the music keeps playing while a session runs.
+   *
+   * Off by default, and nothing turns it on but the person. The music is a
+   * welcome under the app while somebody is writing or browsing; during a
+   * session the voice is the whole point, so nothing plays under it — no
+   * music, no background sound, no rhythm — until they ask for it. See
+   * `lib/quiet.ts`.
+   */
+  sessionMusic: boolean
   /** Interface taps and confirmations. See `feedback.ts`. */
   uiSounds: boolean
   /**
@@ -176,6 +186,7 @@ const DEFAULTS: Preferences = {
   music: true,
   musicVolume: DEFAULT_SOUNDTRACK_LEVEL,
   musicChosen: false,
+  sessionMusic: false,
   uiSounds: true,
   uiSoundsChosen: false,
   uiHaptics: true,

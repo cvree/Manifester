@@ -1,5 +1,6 @@
 /** User-initiated sharing. Nothing is uploaded; links carry the loop in their hash. */
 
+import { silenced } from './quiet'
 import { findAmbientPreset } from './ambient'
 import { createId } from './format'
 import { normaliseSettings } from './loops'
@@ -135,7 +136,9 @@ export function decodeSharedLoop(token: string): SavedLoop {
   }
   if (value.text.length > MAX_SHARED_TEXT) throw new Error('This shared loop is too large.')
   const now = Date.now()
-  const settings = normaliseSettings(value.settings ?? {})
+  // The sender's sounds come along as a suggestion, switched off: the person
+  // opening the link turns them on. See `lib/quiet.ts`.
+  const settings = silenced(normaliseSettings(value.settings ?? {}))
   return {
     ...settings,
     voiceURI: null,

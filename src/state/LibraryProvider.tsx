@@ -13,6 +13,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { quietSavedStateOnce } from '../lib/quiet'
 import { AMBIENT_PRESETS } from '../lib/ambient'
 import { readAudioDuration } from '../lib/audio'
 import {
@@ -94,8 +95,12 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           storage.listLoops(),
         ])
         if (cancelled) return
+        // Background sound the app switched on by itself goes quiet, once.
+        // See `lib/quiet.ts`.
+        const quieted = await quietSavedStateOnce(savedLoops.map(normaliseLoop))
+        if (cancelled) return
         setCustomTracks(tracks.map(stripBlob))
-        setLoops(sortLibrary(savedLoops.map(normaliseLoop)))
+        setLoops(sortLibrary(quieted))
       } catch {
         if (cancelled) return
         setStorageError(

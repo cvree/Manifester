@@ -58,8 +58,19 @@ describe('packs', () => {
       timerMinutes: 10,
       origin: 'played',
     })
-    expect(loop.sound).toMatchObject({ mode: 'single', trackId: 'ocean-tide', layers: [] })
+    // The pack's sound is chosen but off: nothing plays until they turn it on.
+    expect(loop.sound).toMatchObject({ mode: 'off', trackId: 'ocean-tide', layers: [] })
     expect(loop.brainwave.enabled).toBe(false)
+  })
+
+  it('never start a sound or a rhythm by themselves', () => {
+    for (const pack of PACKS) {
+      const loop = packToLoop(pack, DEFAULT_SETTINGS, 1000)
+      expect(loop.sound.mode).toBe('off')
+      expect(loop.sound.layers).toEqual([])
+      expect(loop.brainwave.enabled).toBe(false)
+      if (pack.rhythm) expect(loop.brainwave.preset).toBe(pack.rhythm.preset)
+    }
   })
 
   it('survive normalisation unchanged', () => {

@@ -104,7 +104,7 @@ function SleepChooser({ onDone }: { onDone: () => void }) {
         size="lg"
         className="w-full"
         onClick={() => {
-          if (idle) prime()
+          if (idle) prime('session')
           cue('start')
           startSleep(minutes)
           onDone()

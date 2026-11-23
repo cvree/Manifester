@@ -308,7 +308,7 @@ export function WelcomeRoute() {
   const begin = useCallback(() => {
     if (beginning) return
     // Inside the gesture: Safari will not open the audio a beat later.
-    prime()
+    prime('session')
     primeBreathAudio()
     commit()
     markOnboarded()

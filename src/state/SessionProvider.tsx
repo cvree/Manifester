@@ -181,7 +181,12 @@ interface SessionContextValue {
    * animates for a beat before it navigates, and by then the tap is over as
    * far as Safari is concerned — so the unlock has to happen first.
    */
-  prime: () => void
+  /**
+   * Open the audio from inside a press. Pass `'session'` when the press is
+   * about to start a session: the music then stays silent from the very first
+   * moment unless the person asked for music during sessions.
+   */
+  prime: (intent?: 'session') => void
   start: (source?: SavedLoop) => void
   pause: () => void
   resume: () => void
@@ -1055,7 +1060,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   /* ── Start ── */
 
-  const prime = useCallback(() => {
+  const prime = useCallback((intent?: 'session') => {
     busRef.current?.ensure()
     musicRef.current?.unlock()
     // Opens the audio path for the voice and asks the speech service whether
@@ -1069,7 +1074,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
      * exactly the moment somebody has asked the app to do something. Until one
      * of them happens the music does not exist, which is the whole of the "no
      * audio on page load" promise.
+     *
+     * A press that starts a session says so first, so the music never gets
+     * as far as fetching the piece for the screen being left: during a session
+     * nothing plays under the voice unless somebody turned it on. See
+     * `sessionMusic` in `PreferencesProvider`.
      */
+    if (intent === 'session' && !preferencesRef.current.sessionMusic) {
+      soundtrack.setScene('silent')
+    }
     soundtrack.begin()
   }, [])
 
@@ -1756,7 +1769,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           return
         }
         if (status === 'complete') {
-          verbs.prime()
+          verbs.prime('session')
           verbs.start()
           return
         }

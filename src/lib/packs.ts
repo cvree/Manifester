@@ -52,13 +52,16 @@ export interface Pack {
   timerMinutes: number | null
   /** Set for a pack that ends by fading out. See `lib/sleep`. */
   sleepMinutes?: number
-  /** A built-in soundscape id, or `null` for words and breath alone. */
+  /**
+   * The built-in soundscape this pack suggests, or `null`. Offered switched
+   * off — see `packToLoop`.
+   */
   sound: string | null
   /** Background level, 0–2. */
   musicVolume: number
   /** A `BREATH_PRESETS` id. */
   breath: string
-  /** A brainwave rhythm under it all, at a low level, or `null`. */
+  /** A suggested brainwave rhythm, switched off until chosen, or `null`. */
   rhythm: { preset: BrainwavePresetId; volume: number } | null
   /** Seconds of quiet between passes. */
   repeatPauseSeconds: number
@@ -69,7 +72,7 @@ export const PACKS: Pack[] = [
     id: 'drift-off',
     title: 'Drift off',
     when: 'Before bed',
-    promise: 'Rain, a slow breath, and words that let the day go. Fades out by itself.',
+    promise: 'A slow breath and words that let the day go. Fades out by itself.',
     glyph: 'moon',
     tone: 'twilight',
     focuses: ['sleep', 'night'],
@@ -86,7 +89,7 @@ export const PACKS: Pack[] = [
     id: 'come-back-to-calm',
     title: 'Come back to calm',
     when: 'When it is all a bit much',
-    promise: 'A long out-breath and the tide. Ten minutes to let the noise settle.',
+    promise: 'A long out-breath and ten minutes to let the noise settle.',
     glyph: 'breath',
     tone: 'twilight',
     focuses: ['calm', 'resilience'],
@@ -134,7 +137,7 @@ export const PACKS: Pack[] = [
     id: 'settle-into-work',
     title: 'Settle into work',
     when: 'Before you focus',
-    promise: 'Rain on the window, box breathing, and one thing at a time.',
+    promise: 'Box breathing, steady words, and one thing at a time.',
     glyph: 'book',
     tone: 'sage',
     focuses: ['discipline', 'school'],
@@ -150,7 +153,7 @@ export const PACKS: Pack[] = [
     id: 'kinder-to-yourself',
     title: 'Kinder to yourself',
     when: 'On a hard day',
-    promise: 'Words that are true even today, by the fire.',
+    promise: 'Words that are true even today.',
     glyph: 'heart',
     tone: 'rose',
     focuses: ['self-worth', 'resilience'],
@@ -166,7 +169,7 @@ export const PACKS: Pack[] = [
     id: 'evening-gratitude',
     title: 'Evening gratitude',
     when: 'At the end of the day',
-    promise: 'Notice what went right, slowly, in the garden at night.',
+    promise: 'Notice what went right, slowly, at the end of the day.',
     glyph: 'leaf',
     tone: 'sage',
     focuses: ['gratitude', 'night'],
@@ -236,20 +239,24 @@ export function packToLoop(
     musicVolume: pack.musicVolume,
     // A recording of somebody's own voice belongs to *their* words.
     recordingId: null,
-    sound: pack.sound
-      ? {
-          ...DEFAULT_SOUND,
-          mode: 'single',
-          trackId: pack.sound,
-          layers: [],
-          levels: {},
-          muted: [],
-        }
-      : { ...DEFAULT_SOUND, mode: 'off', layers: [], levels: {}, muted: [] },
+    /*
+     * The pack's sound and rhythm are suggestions, not things that start by
+     * themselves: both arrive switched off, already chosen, so one tap on the
+     * player turns on the rain or the tide this pack was made for. Nothing
+     * plays under the voice until the person asks. See `lib/quiet.ts`.
+     */
+    sound: {
+      ...DEFAULT_SOUND,
+      mode: 'off',
+      trackId: pack.sound ?? DEFAULT_SOUND.trackId,
+      layers: [],
+      levels: {},
+      muted: [],
+    },
     brainwave: pack.rhythm
       ? {
           ...DEFAULT_BRAINWAVE,
-          enabled: true,
+          enabled: false,
           preset: pack.rhythm.preset,
           targetHz: BRAINWAVE_PRESETS[pack.rhythm.preset].targetHz,
           volume: pack.rhythm.volume,

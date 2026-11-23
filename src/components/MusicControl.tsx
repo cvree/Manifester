@@ -50,6 +50,30 @@ export function switchMusic(
   if (withCue) cue(music ? 'select' : 'tap')
 }
 
+/**
+ * Music while a session runs — off until the person turns it on.
+ *
+ * Turning it on also turns the music itself on, since asking to hear it during
+ * a session is asking to hear it. Turning it off leaves the music under the
+ * rest of the app alone. See `sessionMusic` in `PreferencesProvider`.
+ */
+export function switchSessionMusic(
+  on: boolean,
+  music: boolean,
+  update: UpdatePreferences,
+  withCue = true,
+): void {
+  if (on && !music) {
+    soundtrack.setEnabled(true, true)
+    soundtrack.begin()
+    update({ music: true, sessionMusic: true })
+  } else {
+    if (on) soundtrack.begin()
+    update({ sessionMusic: on })
+  }
+  if (withCue) cue(on ? 'select' : 'tap')
+}
+
 /** The soundtrack's level: the gain first, in the input event, then the setting. */
 export function setMusicLevel(musicVolume: number, update: UpdatePreferences): void {
   soundtrack.setLevel(musicVolume)
@@ -76,6 +100,13 @@ export function MusicSettings() {
         description="A quiet piece under the app that changes with where you are. It sits far below your words, and steps back while they are spoken."
         checked={preferences.music}
         onChange={(music) => switchMusic(music, update)}
+      />
+
+      <Toggle
+        label="Music during sessions"
+        description="Off unless you turn it on. While your words are being read, nothing plays under them that you did not choose."
+        checked={preferences.music && preferences.sessionMusic}
+        onChange={(on) => switchSessionMusic(on, preferences.music, update)}
       />
 
       <Slider

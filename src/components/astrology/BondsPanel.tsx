@@ -113,7 +113,7 @@ export function BondsPanel({ natal }: BondsPanelProps) {
 
   const loopShared = (line: string) => {
     cue('start')
-    prime()
+    prime('session')
     updateDraft({ text: line, title: person ? `With ${person.name}` : 'Together' })
     window.setTimeout(() => {
       start()

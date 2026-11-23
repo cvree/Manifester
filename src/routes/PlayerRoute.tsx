@@ -298,7 +298,7 @@ export function PlayerRoute() {
       cue('start')
       resume()
     } else {
-      prime()
+      prime('session')
       primeBreathAudio()
       start()
     }

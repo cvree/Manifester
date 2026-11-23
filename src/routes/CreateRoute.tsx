@@ -213,7 +213,7 @@ export function CreateRoute() {
 
     // Reach for the audio hardware while we are still inside the tap, then
     // let the button animate. Safari will not unlock it a beat later.
-    prime()
+    prime('session')
     primeBreathAudio()
     setStarting(true)
 

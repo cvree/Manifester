@@ -34,7 +34,7 @@ import {
   VoiceIcon,
   WaveIcon,
 } from './Icons'
-import { setMusicLevel, switchMusic } from './MusicControl'
+import { setMusicLevel, switchSessionMusic } from './MusicControl'
 import { Sheet } from './Sheet'
 import { Slider } from './Slider'
 import { SoundScene } from './SoundScene'
@@ -343,14 +343,16 @@ export function VolumeMixer({
       <LevelRow
         icon={<NoteIcon />}
         name="Music"
-        status="The app’s soundtrack"
+        status="During your session"
         onStatus={onOpenPanel ? open('music') : undefined}
-        on={preferences.music}
-        onToggle={(on) => switchMusic(on, update, false)}
+        on={preferences.music && preferences.sessionMusic}
+        onToggle={(on) => switchSessionMusic(on, preferences.music, update, false)}
         level={preferences.musicVolume}
         max={1}
         onLevel={(musicVolume) => {
-          if (!preferences.music) switchMusic(true, update, false)
+          if (!(preferences.music && preferences.sessionMusic)) {
+            switchSessionMusic(true, preferences.music, update, false)
+          }
           setMusicLevel(musicVolume, update)
         }}
       />

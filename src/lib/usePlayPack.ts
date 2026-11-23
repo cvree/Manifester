@@ -27,7 +27,7 @@ export function usePlayPack(): (pack: Pack) => void {
 
   return useCallback(
     (pack: Pack) => {
-      prime()
+      prime('session')
       primeBreathAudio()
       cue('start')
 

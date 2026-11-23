@@ -23,7 +23,7 @@ import {
 import { render, rmsOf } from './testing/audioHarness'
 import { DEFAULT_SOUND, type SoundConfig, type TrackMeta } from './types'
 
-const base: SoundConfig = { ...DEFAULT_SOUND, trackId: 'moon-garden' }
+const base: SoundConfig = { ...DEFAULT_SOUND, mode: 'single', trackId: 'moon-garden' }
 
 const TRACKS: TrackMeta[] = [
   { id: 'moon-garden', name: 'Moon Garden', kind: 'builtin', createdAt: 0 },

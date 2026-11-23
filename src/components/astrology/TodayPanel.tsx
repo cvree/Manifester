@@ -84,7 +84,7 @@ export function TodayPanel({ horoscope }: TodayPanelProps) {
   /** Start a session on a line, from wherever on this page it was pressed. */
   const loop = (text: string, title: string) => {
     cue('start')
-    prime()
+    prime('session')
     updateDraft({ text, title })
     // One tick, so the session reads the draft that was just queued rather
     // than the one before it. The same wait the welcome flow takes.

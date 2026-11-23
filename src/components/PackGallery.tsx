@@ -1,6 +1,5 @@
 import type { ComponentType, SVGProps } from 'react'
 import type { Focus } from '../lib/affirmations'
-import { findAmbientPreset } from '../lib/ambient'
 import { cx } from '../lib/cx'
 import { PACKS, packBreath, packLength, packLines, type Pack } from '../lib/packs'
 import { useEditPack, usePlayPack } from '../lib/usePlayPack'
@@ -115,9 +114,9 @@ function PackCard({
 }) {
   const Glyph = GLYPHS[pack.glyph]
   const firstLine = packLines(pack)[0]
-  const sound = pack.sound ? findAmbientPreset(pack.sound)?.name : null
   const breath = packBreath(pack).name
-  const meta = [packLength(pack), sound, `${breath} breath`].filter(Boolean).join(' · ')
+  // No sound named here: a pack's sound starts switched off. See `packToLoop`.
+  const meta = [packLength(pack), `${breath} breath`].join(' · ')
 
   return (
     <article className="surface-panel group relative flex h-full flex-col gap-3 p-4 shadow-none transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5">

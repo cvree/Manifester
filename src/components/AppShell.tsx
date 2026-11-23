@@ -9,6 +9,7 @@ import { useGamerMode, useIsCompact, useReducedMotion } from '../lib/motion'
 import { sceneFor, soundtrack } from '../lib/soundtrack'
 import { voiceForStyle } from '../lib/tts'
 import { useWarmVoice } from '../lib/tts/useWarmVoice'
+import { usePreferences } from '../state/PreferencesProvider'
 import { useSession } from '../state/SessionProvider'
 import { useStage } from '../state/StageProvider'
 import { useTheme } from '../state/ThemeProvider'
@@ -45,6 +46,7 @@ export function AppShell() {
   const navigate = useNavigate()
   const { theme, toggleTheme, nightLight } = useTheme()
   const { draft, session, pause, resume } = useSession()
+  const { preferences } = usePreferences()
   const { expanded: stageExpanded } = useStage()
   const reducedMotion = useReducedMotion()
   const compact = useIsCompact()
@@ -127,9 +129,13 @@ export function AppShell() {
    */
   useEffect(() => {
     soundtrack.setScene(
-      sceneFor({ path: location.pathname, status: session.status }),
+      sceneFor({
+        path: location.pathname,
+        status: session.status,
+        sessionMusic: preferences.sessionMusic,
+      }),
     )
-  }, [location.pathname, session.status])
+  }, [location.pathname, session.status, preferences.sessionMusic])
 
   // A gentle stagger as each screen arrives. Skipped when motion is reduced.
   useGSAP(

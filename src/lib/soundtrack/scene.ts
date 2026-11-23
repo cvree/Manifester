@@ -53,14 +53,22 @@ export interface SceneInput {
   /** `location.pathname`, as the hash router reports it. */
   path: string
   status: SessionStatus
+  /**
+   * Whether the person has asked for music during a session. Without it a
+   * running or paused session is silent: nothing plays under the voice unless
+   * somebody turned it on. See `sessionMusic` in `PreferencesProvider`.
+   */
+  sessionMusic?: boolean
 }
 
 /**
  * The scene for a moment, or `null` to hold whatever is already playing.
  */
-export function sceneFor({ path, status }: SceneInput): SoundtrackScene | null {
+export function sceneFor({ path, status, sessionMusic = false }: SceneInput): SoundtrackScene | null {
   if (status === 'complete') return 'completion'
-  if (status === 'playing' || status === 'paused') return 'listening'
+  if (status === 'playing' || status === 'paused') {
+    return sessionMusic ? 'listening' : 'silent'
+  }
 
   switch (normalisePath(path)) {
     case '/welcome':

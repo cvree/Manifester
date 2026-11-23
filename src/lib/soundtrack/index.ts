@@ -264,6 +264,18 @@ class Soundtrack {
     this.pendingScene = scene
 
     this.sceneSettle?.()
+    this.sceneSettle = null
+
+    /*
+     * Silence does not wait. A session starting is the moment nothing should
+     * be playing under the voice, and a settle and a two-and-a-half second
+     * crossfade would carry the music a few seconds into it.
+     */
+    if (scene === 'silent') {
+      this.commitScene(MUTE_FADE_SECONDS)
+      return
+    }
+
     this.sceneSettle = scheduleIn(SCENE_SETTLE_MS, () => {
       this.sceneSettle = null
       this.commitScene(CROSSFADE_SECONDS)

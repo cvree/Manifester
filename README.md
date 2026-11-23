@@ -46,6 +46,17 @@ create an optional calendar event. Listening totals stay on the device and are
 shown without streaks or goals.
 
 
+**Quiet unless you ask**
+
+Nothing plays under your words unless you put it there. Background sound, layered
+sounds and brainwave rhythms all start switched off — on a blank page, on every
+ready-made session (which keep their suggested sound and rhythm chosen but off,
+one tap away) and on a loop opened from a shared link. The app's music plays
+while you write and browse, and goes silent the moment a session starts unless
+you turn on *Music during sessions*. Updating to this version switches off, once,
+any background sound or rhythm already saved on the device, because there is no
+telling which of those the app picked by itself. See `src/lib/quiet.ts`.
+
 **Gamer mode**
 
 A switch under *More settings* (and in Appearance on About) for listening while
@@ -876,13 +887,19 @@ day/night toggle ([`src/lib/soundtrack/`](src/lib/soundtrack)).
 | --- | --- |
 | Onboarding, and the player before you press play | *Twilight Sanctuary* |
 | Writing or editing your words | *The Velvet Hour* |
-| A session running, wherever you have wandered to | *Between Two Breaths* |
+| A session running, wherever you have wandered to | **Nothing**, unless you turn on *Music during sessions* — then *Between Two Breaths* |
 | A loop that has finished | *The Glass Room* |
 | The library, the About page, a shared loop | *After the Sun Recedes* |
 
 Three of those rows are not routes. **A running session outranks the route**, so
 walking to the library mid-practice does not change the music — you have gone to
-look something up while it plays, not started doing something else. **A live
+look something up while it plays, not started doing something else. **And a
+session is silent by default.** While your words are read, nothing plays under
+them that you did not turn on: no music, no background sound, no brainwave
+rhythm. The press that starts a session tells the music before it opens the
+audio, so the piece for the screen you are leaving is never even fetched. The
+switch is *Music during sessions*, under the note button and as the Music row in
+the player's Volume panel. **A live
 microphone means silence**, because music playing into an open recorder ends up
 inside the take, and no level adjustment undoes that afterwards. And **the launch
 route has no piece at all**: it is a redirect that exists for as long as
