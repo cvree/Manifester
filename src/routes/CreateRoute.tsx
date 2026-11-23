@@ -97,7 +97,7 @@ function helperHint(credentials: Credentials | null, aiEnabled: boolean): string
   }
   // Only invite someone to connect an AI if they have not already said no.
   return aiEnabled
-    ? `${shared} Both run here on your device. For stronger suggestions, connect an AI under Customize.`
+    ? `${shared} Both run here on your device. For stronger suggestions, connect an AI under More settings.`
     : `${shared} Both run here on your device.`
 }
 

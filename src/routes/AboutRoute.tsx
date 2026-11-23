@@ -301,18 +301,19 @@ export function AboutRoute() {
             <ol className="mt-6 space-y-6">
               <Step index={1} title="Write your words">
                 Type or paste them on the Create screen — one line each. Short,
-                present-tense sentences read best aloud. There are starter
-                phrases under the box if the page is intimidating.
+                present-tense sentences read best aloud. If the blank page is
+                intimidating, Help me write has starter lines to begin from.
               </Step>
-              <Step index={2} title="Shape the ritual">
-                Open Customize to change the voice, the background sound, the
-                breathing pattern and the rest. The panel beside your words
-                always shows what you have chosen.
+              <Step index={2} title="Choose how it sounds">
+                Voice &amp; sound, just under your words, sets the voice and its
+                speed and the background sound. More settings holds the rest:
+                breathing, music, recording and downloads.
               </Step>
-              <Step index={3} title="Press start">
-                Your words are spoken a line at a time, the guide breathes with
-                you, and the whole thing begins again after the delay you set —
-                until the timer runs out or you stop it.
+              <Step index={3} title="Press Read aloud">
+                Your words are spoken a line at a time while the whole text
+                stays on screen. With Repeat off they are read through once;
+                with it on they begin again after the pause you set — until the
+                time runs out or you stop.
               </Step>
               <Step index={4} title="Keep it, if you want it">
                 Save turns the loop and every setting around it into a card in
@@ -388,7 +389,7 @@ export function AboutRoute() {
           </Card>
 
           {/*
-            The same panel as the one under Customize, deliberately duplicated
+            The same panel as the one under More settings, deliberately duplicated
             here rather than linked to. This is the page people open when they
             want to know what the app is doing and how to stop it, so "turn it
             off" and "here is exactly how to connect your own key" belong on it
