@@ -28,6 +28,11 @@ jobs:
           cache: npm
 
       - name: Install dependencies
+        # onnxruntime-node (pulled in by the voice libraries, used only by the
+        # Node scripts) downloads a CUDA add-on on install, and that release
+        # asset now 404s, failing the whole install. Nothing here uses a GPU.
+        env:
+          ONNXRUNTIME_NODE_INSTALL_CUDA: skip
         run: npm ci
 
       - name: Type-check and build

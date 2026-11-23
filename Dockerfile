@@ -11,7 +11,9 @@ FROM node:22-alpine AS build
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# Skip onnxruntime-node's CUDA download: its release asset 404s and nothing
+# here uses a GPU.
+RUN ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm ci --no-audit --no-fund
 
 COPY . .
 
