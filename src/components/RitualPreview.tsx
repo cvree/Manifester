@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { cx } from '../lib/cx'
 import { cue } from '../lib/feedback'
 import { formatApproxDuration, estimateSpokenSeconds } from '../lib/format'
-import { autoTitle } from '../lib/loops'
 import type { BreathStyleId } from '../lib/breathing'
 import { useReducedMotion } from '../lib/motion'
 import { affirmationLines } from '../lib/summaries'
@@ -57,7 +56,7 @@ const SCENES: Record<string, { wash: string; name: string }> = {
   off: {
     name: 'Silence',
     wash:
-      'radial-gradient(80% 60% at 50% 0%, color-mix(in oklab, var(--twilight) 10%, transparent) 0%, transparent 62%)',
+      'radial-gradient(80% 60% at 50% 0%, color-mix(in oklab, var(--rose) 10%, transparent) 0%, transparent 62%)',
   },
   custom: {
     name: 'Your sound',
@@ -128,12 +127,16 @@ export function RitualPreview({
       <div className="relative flex w-full flex-col items-center">
         <p className="type-label">How it will sound</p>
 
-        <h2 className="mt-2 max-w-full truncate text-center font-display text-[1.4rem] leading-tight text-ink">
-          {title.trim() || autoTitle(text)}
-        </h2>
+        {/* Only a name somebody gave it. One made from the first line would be
+            that line twice on one card. */}
+        {title.trim() && (
+          <h2 className="mt-2 max-w-full truncate text-center font-display text-[1.4rem] leading-tight text-ink">
+            {title.trim()}
+          </h2>
+        )}
 
         <div className="my-6">
-          <BreathingVisualizer runtime={breathing} style={breathStyle} size="md" />
+          <BreathingVisualizer runtime={breathing} style={breathStyle} size="sm" />
         </div>
 
         {/* The words, rotating slowly through the lines. */}
@@ -141,7 +144,7 @@ export function RitualPreview({
           key={line}
           aria-live="off"
           className={cx(
-            'min-h-[3.5rem] max-w-[26ch] text-center font-display text-[1.15rem] leading-snug text-ink',
+            'min-h-[3.5rem] max-w-[26ch] text-center font-display text-[1.45rem] leading-snug text-ink',
             !reducedMotion && 'animate-phase-in',
             lines.length === 0 && 'text-ink-faint',
           )}

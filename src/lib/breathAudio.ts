@@ -21,16 +21,23 @@
  *
  * Everything is synthesised at the moment it plays — there are no audio files
  * in this repository. It runs on its own `AudioContext`, separate from the
- * session bus, so a breath cue can never be caught by a session fade, ducked
- * by the ambience, or suspended along with the music.
+ * session bus, so a breath cue can never be caught by a session fade or
+ * suspended along with the music. It does step back while a line is spoken.
  */
 
+import { fadeParam } from './audioParams'
 import {
   claimMediaChannel,
   claimPlaybackSession,
   keepAwake,
   wake,
 } from './audioSession'
+import {
+  FOCUS_ATTACK_SECONDS,
+  FOCUS_RELEASE_SECONDS,
+  UNDER_VOICE_GAIN,
+  onVoiceFocus,
+} from './voiceFocus'
 import { easeInOut, type BreathPhase } from './breathing'
 import { registerClockSource, releaseClockSource } from './heartbeat'
 
@@ -748,6 +755,7 @@ const BOWL: Partial<Record<BreathPhase, StruckShape>> = {
 /* ── Module-level players ───────────────────────────────────── */
 
 let live: BreathVoicePlayer | null = null
+let unfocus: (() => void) | null = null
 let audition: BreathVoicePlayer | null = null
 let auditionTimers: number[] = []
 
@@ -755,7 +763,19 @@ function player(which: 'live' | 'audition'): BreathVoicePlayer | null {
   const ctx = context()
   if (!ctx) return null
   if (which === 'live') {
-    if (!live) live = new BreathVoicePlayer(ctx, ctx.destination)
+    if (!live) {
+      const room = ctx.createGain()
+      room.connect(ctx.destination)
+      unfocus = onVoiceFocus((focused) =>
+        fadeParam(
+          room.gain,
+          focused ? UNDER_VOICE_GAIN : 1,
+          focused ? FOCUS_ATTACK_SECONDS : FOCUS_RELEASE_SECONDS,
+          ctx.currentTime,
+        ),
+      )
+      live = new BreathVoicePlayer(ctx, room)
+    }
     return live
   }
   if (!audition) audition = new BreathVoicePlayer(ctx, ctx.destination)
@@ -818,6 +838,8 @@ export function primeBreathAudio(): void {
 
 export function disposeBreathAudio(): void {
   stopAudition()
+  unfocus?.()
+  unfocus = null
   live?.dispose()
   audition?.dispose()
   live = null

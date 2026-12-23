@@ -28,6 +28,7 @@ import {
 import { AmbienceMixer } from '../components/AmbienceMixer'
 import { PlayerAdjust } from '../components/PlayerAdjust'
 import { PlayerAtmosphere } from '../components/PlayerAtmosphere'
+import { VoicePrint } from '../components/VoicePrint'
 import { ReadAlong } from '../components/ReadAlong'
 import {
   CollapseIcon,
@@ -151,17 +152,16 @@ export function PlayerRoute() {
    * is a screen that cannot decide what it is. See `CinematicBreathType`.
    */
   /*
-   * Not during a single read-through. Somebody who pressed Read aloud came to
-   * hear and see their own words, and "BREATHE IN" set across the stage at
-   * four times their size is the app talking over them. The orb still
-   * breathes, with its small caption; the full-width typography belongs to
-   * the loop, where the words are familiar and the breath is the practice.
+   * Only when there are no words. Somebody came to hear and see their own
+   * lines, and "BREATHE IN" set across the stage at four times their size is
+   * the app talking over them. With words, the orb still breathes and the
+   * phase is one small line beneath it.
    */
   const cinematic =
     preferences.cinematicTypography &&
     preferences.breathingEnabled &&
     playing &&
-    !(!wordless && !draft.settings.repeat)
+    wordless
 
   /** How slow the breath is, said once, quietly, inside the orb. */
   const breathRate = preferences.breathingEnabled
@@ -326,7 +326,11 @@ export function PlayerRoute() {
       <div
         className={cx(
           'mx-auto grid w-full max-w-6xl gap-6',
-          !expanded && 'xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start',
+          !expanded &&
+            !complete &&
+            'xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start',
+          // Nothing sits beside a finished session, so it takes the middle.
+          complete && 'max-w-3xl',
         )}
       >
         <div className="min-w-0">
@@ -431,11 +435,12 @@ export function PlayerRoute() {
                   expanded && 'stage--immersive',
                   backgroundOn && 'stage--roomy',
                   cinematic && 'stage--cinema',
-                  wordless && 'stage--wordless',
+                  wordless ? 'stage--wordless' : 'stage--voiced',
                   instant && 'stage--instant',
                 )}
               >
                 <span aria-hidden="true" className="stage__aura" />
+                <span aria-hidden="true" className="stage__grain" />
 
                 {/*
                   Volume — every level in the app — one tap from the stage.
@@ -512,12 +517,25 @@ export function PlayerRoute() {
                       style={preferences.breathStyle}
                       size="stage"
                       showPhase={
-                        preferences.breathingEnabled && playing && !cinematic
+                        wordless &&
+                        preferences.breathingEnabled &&
+                        playing &&
+                        !cinematic
                       }
                       rateLabel={cinematic ? null : breathRate}
                       awaken={awaken}
                     />
                   </div>
+
+                  {!wordless && preferences.breathingEnabled && (
+                    <p className="stage__breath" aria-hidden="true">
+                      {breathing.active && (
+                        <span key={breathing.phase} className="animate-phase-in">
+                          {breathing.label}
+                        </span>
+                      )}
+                    </p>
+                  )}
 
                   {/*
                     The title card, over the whole focus region rather than
@@ -553,6 +571,8 @@ export function PlayerRoute() {
                         : (currentLine ?? 'Ready when you are.')}
                     </span>
                   </p>
+
+                  {!wordless && <VoicePrint active={playing} glowRef={orbRef} />}
                 </div>
 
                 <div className="stage__transport mt-6 flex flex-col items-center gap-5">
@@ -589,14 +609,14 @@ export function PlayerRoute() {
 
                   <ClockReadout status={session.status} wordless={wordless} />
 
-                  <div className="flex flex-wrap items-center justify-center gap-2">
+                  <div className="stage__actions">
                     <button
                       type="button"
                       onClick={() => {
                         cue('tap')
                         setSheet('adjust')
                       }}
-                      className="stage__leave interactive inline-flex min-h-11 items-center gap-2 rounded-pill border border-[var(--control-border)] px-5 text-[0.92rem] font-medium text-ink-muted hover:bg-[var(--quiet)] hover:text-ink xl:hidden"
+                      className="stage__leave interactive inline-flex min-h-11 items-center justify-center gap-2 rounded-pill border border-[var(--control-border)] px-4 sm:px-5 text-[0.92rem] font-medium text-ink-muted hover:bg-[var(--quiet)] hover:text-ink xl:hidden"
                     >
                       <TuneIcon className="text-[0.9rem]" />
                       Adjust
@@ -616,7 +636,7 @@ export function PlayerRoute() {
                       }}
                       aria-pressed={session.sleep != null}
                       className={cx(
-                        'stage__leave interactive inline-flex min-h-11 items-center gap-2 rounded-pill border px-5 text-[0.92rem] font-medium',
+                        'stage__leave interactive inline-flex min-h-11 items-center justify-center gap-2 rounded-pill border px-4 sm:px-5 text-[0.92rem] font-medium',
                         session.sleep
                           ? 'border-[var(--rose)] bg-[var(--rose-soft)] text-[var(--rose-deep)]'
                           : 'border-[var(--control-border)] text-ink-muted hover:bg-[var(--quiet)] hover:text-ink',
@@ -625,18 +645,20 @@ export function PlayerRoute() {
                       <MoonIcon className="text-[0.9rem]" />
                       {session.sleep ? 'Sleeping' : 'Sleep'}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        cue('stop')
-                        stop()
-                      }}
-                      disabled={idle}
-                      className="stage__leave interactive inline-flex min-h-11 items-center gap-2 rounded-pill border border-[var(--control-border)] px-5 text-[0.92rem] font-medium text-ink-muted hover:bg-[var(--quiet)] hover:text-ink disabled:opacity-35"
-                    >
-                      <StopIcon className="text-[0.85rem]" />
-                      Stop
-                    </button>
+                    {/* Nothing to stop yet, so nothing to press. */}
+                    {!idle && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          cue('stop')
+                          stop()
+                        }}
+                        className="stage__leave interactive inline-flex min-h-11 items-center justify-center gap-2 rounded-pill border border-[var(--control-border)] px-4 sm:px-5 text-[0.92rem] font-medium text-ink-muted hover:bg-[var(--quiet)] hover:text-ink"
+                      >
+                        <StopIcon className="text-[0.85rem]" />
+                        Stop
+                      </button>
+                    )}
                   </div>
                 </div>
 

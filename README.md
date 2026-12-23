@@ -46,14 +46,21 @@ create an optional calendar event. Listening totals stay on the device and are
 shown without streaks or goals.
 
 
+**The voice comes first**
+
+Every spoken line is brought to the same level, and everything else steps back
+while a line is being read: background sound, brainwave rhythm, breath sound and
+music. The player is built the same way round, with the words largest and a
+waveform of the voice under them. See [The voice channel](#the-voice-channel).
+
 **Quiet unless you ask**
 
 Nothing plays under your words unless you put it there. Background sound, layered
 sounds and brainwave rhythms all start switched off — on a blank page, on every
 ready-made session (which keep their suggested sound and rhythm chosen but off,
-one tap away) and on a loop opened from a shared link. The app's music plays
-while you write and browse, and goes silent the moment a session starts unless
-you turn on *Music during sessions*. Updating to this version switches off, once,
+one tap away) and on a loop opened from a shared link. The app's own music is off
+until you turn it on from the note button, and even then it goes silent the
+moment a session starts unless you also turn on *Music during sessions*. Updating to this version switches off, once,
 any background sound or rhythm already saved on the device, because there is no
 telling which of those the app picked by itself. See `src/lib/quiet.ts`.
 
@@ -611,7 +618,7 @@ people who find a continuous sound intrusive:
 
 Every one is synthesised at the moment it plays; there are no audio files here
 either. They run on their own `AudioContext`, separate from the session mix, so
-a breath cue can never be caught by a session fade, ducked by the ambience, or
+a breath cue can never be caught by a session fade or
 suspended along with the music — and the level is its own slider, independent of
 the loop's voice and sound. Auditioning a voice in the settings sheet runs on a
 second player, so pressing *hear it* mid-session never disturbs the breath you
@@ -793,24 +800,39 @@ touching the other ([`src/lib/audioBus.ts`](src/lib/audioBus.ts)):
 
 ```text
 ambience ─┐
-          ├─→ generated (sound volume × makeup) ─→ ceiling ─→ master ─→ output
+          ├─→ generated (sound volume) ─→ focus ─→ ceiling ─→ master ─→ output
   rhythm ─┘
 ```
 
-The spoken affirmation does not pass through here at all — speech synthesis
-happens outside the page — so the voice is never squashed and stays the clearest
-thing in the mix. That also means **the live voice's loudness is not the app's to
-set**: `SpeechSynthesisUtterance.volume` is spec'd to `[0, 1]` and browsers clamp
-it there, and on iOS speech follows the ringer or media volume. If the voice
-sounds quiet, that is the device, not a setting.
+**The fader stops at 100%.** It used to run to 200% with a fixed 1.5× boost on
+top, which put a background loud enough to bury the words one careless drag away.
+Both are gone, so the top of the slider is a full background and still sits well
+under a spoken line.
 
-`MUSIC_MAKEUP_GAIN` is a fixed 1.5× boost applied to everything generated, on top
-of the user's setting. The mix was originally built conservatively and left most
-of its headroom unused, which made the app feel quiet even with the slider at the
-top. 1.5 is not a taste call — it is the largest boost that keeps ordinary
-listening *entirely inside* the ceiling's linear region, and staying inside it is
-what preserves the transparency the binaural path depends on (below). Buying more
-volume than that would have quietly degraded the brainwave rhythm.
+### The voice channel
+
+The clips the app speaks from were quieter than the music that played beneath
+them, and up to 5 dB apart from one another. Each one is now measured as it
+loads and lifted to a common level ([`src/lib/voiceChannel.ts`](src/lib/voiceChannel.ts)),
+then goes through its own short chain: a low cut, a little presence, gentle
+compression and a soft ceiling. Nothing else in the app is routed through it.
+
+**While a line is being spoken, everything else drops to 28%**
+([`src/lib/voiceFocus.ts`](src/lib/voiceFocus.ts)). It moves out of the way in a
+quarter of a second and takes about two seconds to come back, after a 1.6-second
+hold that stops it swelling between two lines. That covers background sound,
+imported tracks, brainwave rhythm, the breath sound and the interface cues; the
+soundtrack has a duck of its own, below. The MP3 export does the same to its bed.
+
+`voiceFirst.test.ts` renders real clips against every ambience and holds the
+result: at least 24 dB between voice and background at the default level, and at
+least 14 dB with the background at the top of its fader.
+
+Two things are outside the page's reach. When a line is read by the *device's*
+voice, speech synthesis happens outside the page and its loudness is not the
+app's to set: `SpeechSynthesisUtterance.volume` is spec'd to `[0, 1]`, and on iOS
+speech follows the ringer or media volume. Everything else still steps back for
+it. And on iPhone a web page cannot change the level of an imported audio file.
 
 The ceiling is a fixed soft-clip curve rather than a `DynamicsCompressorNode`. A
 compressor is the more musical answer, but how it behaves is up to the engine and
@@ -820,8 +842,8 @@ which would make the whole app louder on one engine than another. A waveshaper i
 arithmetic. It is exactly the identity below 0.7, and it cannot emit above its own
 maximum however much arrives. That linearity is also what lets it sit in the path
 of a binaural pair without disturbing the channel separation the beat depends on
-— which is precisely why the makeup gain above stops where it does. A test asserts
-the exact ratio between a direct path and the bus path, so if the boost ever grows
+— which is why there is no makeup gain in front of it. A test asserts the exact
+ratio between a direct path and the bus path, so if a boost is ever added that is
 enough to push ordinary content into the knee, that test fails rather than the
 rhythm silently degrading.
 
@@ -907,7 +929,8 @@ IndexedDB takes to answer, and giving it one would put a crossfade into every
 cold start.
 
 **Nothing plays on load, ever.** Browsers refuse audio outside a gesture and are
-right to. The music starts from the same presses that already open the audio
+right to. **And it is off until it is asked for**: this app is
+for hearing your own words. Once it is on, the music starts from the same presses that already open the audio
 hardware for the voice — *Begin* on the first screen, or pressing play — and
 until one of them happens there is not so much as a network request. Somebody who
 has deliberately turned the music on before is met halfway on their next visit:
@@ -977,11 +1000,11 @@ ambience ─┐
                      soundtrack ─→ its own ceiling ──────────┘
 ```
 
-The slider reads 0–100% of `MAX_SOUNDTRACK_GAIN`, which is 0.3 — so at the
-default 40% the music peaks around 0.12, and even at the top it stays well under
+The slider reads 0–100% of `MAX_SOUNDTRACK_GAIN`, which is 0.15 — so at the
+default 30% the music peaks around 0.045, and even at the top it stays well under
 a spoken line.
 
-**Under narration it steps back to 30%** over 400 ms and comes back over 1.8 s,
+**Under narration it steps back to 20%** over 400 ms and comes back over 1.8 s,
 with a 1.2-second hold before the recovery starts. The hold is the interesting
 part: without it the music would swell between every phrase of an affirmation and
 duck again a second later, which is far more noticeable than simply staying
@@ -1872,9 +1895,7 @@ the browser had no intention of keeping.
 The export path did not need it either. `masterGainFor` in
 [`exportAudio.ts`](src/lib/exportAudio.ts) normalises the finished mix, so
 pushing the voice past 1 there only ever changed its *balance* against the bed —
-which is what the Sound slider is for, and that one still runs to 200% because
-it has real makeup gain behind it in a graph this app owns. So the ceiling is
-now 1 everywhere, `MAX_VOICE_VOLUME` and `LIVE_VOICE_VOLUME_CAP` agree, and a
+which is what the Sound slider is for. So the ceiling is now 1 everywhere, `MAX_VOICE_VOLUME` and `LIVE_VOICE_VOLUME_CAP` agree, and a
 loop saved under the old ceiling is brought back to 100% by `normaliseSettings`
 — the level it had actually been playing at all along.
 

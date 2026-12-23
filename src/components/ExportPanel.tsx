@@ -15,6 +15,7 @@ import {
   renderBackgroundBed,
   trimSilence,
 } from '../lib/exportAudio'
+import { liftFor } from '../lib/voiceChannel'
 import type { EncodeRequest, EncodeResponse } from '../lib/exportTypes'
 import { cue } from '../lib/feedback'
 import { canShareFiles, shareFile } from '../lib/share'
@@ -120,6 +121,10 @@ export function ExportPanel({
       ])
 
       const voice = rawVoice ? trimSilence(rawVoice) : new Float32Array(0)
+      // A phone recording is usually quiet. Bring it to the level the app's own
+      // voice is played at, so it leads the background the same way.
+      const lift = liftFor(voice, EXPORT_SAMPLE_RATE)
+      for (let i = 0; i < voice.length; i += 1) voice[i] *= lift
 
       if (bed.length === 0 && voice.length === 0) {
         setStage({

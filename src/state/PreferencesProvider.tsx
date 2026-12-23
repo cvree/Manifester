@@ -38,7 +38,6 @@ import {
 import { setHapticsEnabled, setSoundEnabled } from '../lib/feedback'
 import {
   DEFAULT_SOUNDTRACK_LEVEL,
-  prefersReducedData,
   soundtrack,
 } from '../lib/soundtrack'
 import { setAppMotion, setGamerMode, type MotionLevel } from '../lib/motion'
@@ -93,10 +92,9 @@ export interface Preferences {
   /**
    * The adaptive soundtrack: whether there is music under the app at all.
    *
-   * On by default and silent until somebody presses something, which are not
-   * in tension — see `lib/soundtrack`. Off is remembered forever, and nothing
-   * re-enables it: a person who turned the music off has said so, and an app
-   * that quietly turns it back on after an update is an app that lied.
+   * Off until somebody turns it on. It used to be on by default, which put a
+   * piece of music between a person and the first line they ever heard. Either
+   * answer is remembered forever once it has been given — see `musicChosen`.
    */
   music: boolean
   /** 0–1 against the music channel's own ceiling. See `MAX_SOUNDTRACK_GAIN`. */
@@ -183,7 +181,8 @@ const DEFAULTS: Preferences = {
   breathHapticCues: true,
   backgroundVisualizer: true,
   backgroundMode: DEFAULT_BACKGROUND_CHOICE,
-  music: true,
+  // The words are what somebody came to hear. Music is a thing they add.
+  music: false,
   musicVolume: DEFAULT_SOUNDTRACK_LEVEL,
   musicChosen: false,
   sessionMusic: false,
@@ -232,6 +231,8 @@ function load(): Preferences {
      * nobody was asked. See `uiSoundsChosen`.
      */
     if (parsed.uiSoundsChosen !== true) merged.uiSounds = DEFAULTS.uiSounds
+    // The same for music stored as on by the version that defaulted to it.
+    if (parsed.musicChosen !== true) merged.music = DEFAULTS.music
 
     if (
       parsed.backgroundVisualizer == null &&
@@ -269,14 +270,6 @@ function load(): Preferences {
     ) {
       merged.nudgeDismissedOn = null
     }
-
-    /*
-     * A phone on a metered connection, or with Data Saver on, does not get
-     * eleven megabytes of atmosphere it never asked for. The switch is still
-     * there and still works — this only changes what the *default* is for
-     * somebody who has never expressed a view.
-     */
-    if (!merged.musicChosen && prefersReducedData()) merged.music = false
 
     return merged
   } catch {

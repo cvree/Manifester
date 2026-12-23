@@ -274,7 +274,7 @@ export function AboutRoute() {
   const { preferences, update: updatePreferences } = usePreferences()
 
   const content = (
-    <div className="mx-auto max-w-2xl lg:max-w-5xl">
+    <div className="mx-auto max-w-2xl lg:max-w-6xl">
       <header data-rise className="pt-2">
         <h1 className="type-display">About Manifester</h1>
         <p className="type-body mt-3">

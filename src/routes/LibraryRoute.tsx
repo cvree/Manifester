@@ -71,7 +71,7 @@ export function LibraryRoute() {
   const section = half === 'astrology' && !showAstrology ? 'loops' : half
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 md:max-w-5xl">
+    <div className="mx-auto max-w-2xl space-y-6 lg:max-w-6xl">
       {/*
         No paragraph naming the three things in the library: the tabs directly
         under this heading already name them, and a sentence that lists the
@@ -83,12 +83,6 @@ export function LibraryRoute() {
           {total ?? 'Everything here stays on this device.'}
         </p>
       </header>
-
-      {/*
-        The rhythm before the shelves: which days you came back, kept kindly,
-        and the one reminder that helps you keep coming. See `lib/rhythm`.
-      */}
-      <RhythmCard />
 
       <div data-rise>
         <SegmentedControl
@@ -127,6 +121,12 @@ export function LibraryRoute() {
           <AstrologySection />
         </Suspense>
       )}
+
+      {/*
+        The words first, the rhythm after them: which days you came back, kept
+        kindly, and the one reminder that helps. See `lib/rhythm`.
+      */}
+      <RhythmCard />
 
       {/*
         Last, not first. Backing up is a now-and-then errand, and it used to be

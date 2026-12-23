@@ -65,7 +65,7 @@ export function OnboardingFrame({
     <div
       className={cx(
         'relative mx-auto flex min-h-[calc(100dvh-8.5rem)] w-full flex-col',
-        width === 'wide' ? 'max-w-xl sm:max-w-2xl lg:max-w-4xl' : 'max-w-xl',
+        width === 'wide' ? 'max-w-xl sm:max-w-2xl lg:max-w-4xl' : 'max-w-xl lg:max-w-4xl',
       )}
     >
       <div className="flex items-center justify-between">

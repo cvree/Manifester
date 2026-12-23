@@ -8,6 +8,8 @@ interface DisclosureProps {
   summary?: string
   defaultOpen?: boolean
   children: ReactNode
+  /** Sitting on the page itself rather than inside a panel. */
+  raised?: boolean
   className?: string
 }
 
@@ -24,13 +26,18 @@ export function Disclosure({
   summary,
   defaultOpen = false,
   children,
+  raised = false,
   className,
 }: DisclosureProps) {
   const [open, setOpen] = useState(defaultOpen)
   const panelId = useId()
 
   return (
-    <div className={cx('surface-quiet overflow-hidden', className)}>
+    <div className={cx(
+        raised ? 'surface-panel' : 'surface-quiet',
+        'overflow-hidden',
+        className,
+      )}>
       <button
         type="button"
         aria-expanded={open}

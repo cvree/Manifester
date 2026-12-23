@@ -50,7 +50,7 @@ const CUE_BUS_GAIN = 1
  * the mixer over a running loop) must not compete with the words. Under a
  * spoken line a cue is barely there; that is the intended result.
  */
-const DUCKED_GAIN = 0.45
+const DUCKED_GAIN = 0.25
 /** Long enough not to be a step, short enough that the next cue is already down. */
 const DUCK_RAMP_SECONDS = 0.12
 

@@ -16,6 +16,7 @@
  */
 
 import { findAmbientPreset } from './ambient'
+import { IMPORT_TRIM } from './audio'
 import {
   createBrainwaveGraph,
   getTargetHz,
@@ -23,6 +24,7 @@ import {
   type BrainwavePresetId,
 } from './brainwaveAudio'
 import { effectiveLevel, primarySourceId } from './soundMixer'
+import { UNDER_VOICE_GAIN } from './voiceFocus'
 import type { LoopSettings } from './types'
 import * as storage from './storage'
 
@@ -172,7 +174,7 @@ async function renderAmbienceBed(
       const stored = await storage.getCustomTrack(id)
       if (!stored) continue
       const decoded = await decodeTrack(stored.blob)
-      if (decoded) segments.push(scaled(decoded, effectiveLevel(sound, id)))
+      if (decoded) segments.push(scaled(decoded, effectiveLevel(sound, id) * IMPORT_TRIM))
     } catch {
       /* A track that will not decode is skipped rather than failing the export. */
     }
@@ -357,8 +359,13 @@ export function masterGainFor(
     return peak
   }
 
+  // The bed is either alone or stepped back under the voice, never both at full.
+  const bedPeak = peakOf(bed) * musicVolume
+  const voicePeak = peakOf(voice) * voiceVolume
   const combined =
-    peakOf(bed) * musicVolume + peakOf(voice) * voiceVolume
+    voicePeak > 0
+      ? Math.max(bedPeak, bedPeak * UNDER_VOICE_GAIN + voicePeak)
+      : bedPeak
   if (combined < 0.001) return 1
   return Math.min(6, 0.7 / combined)
 }

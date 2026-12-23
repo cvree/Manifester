@@ -22,10 +22,26 @@ import {
 } from './ambient'
 import { MAX_MUSIC_VOLUME, type AudioBus } from './audioBus'
 import { rampParam } from './audioParams'
+import {
+  FOCUS_ATTACK_SECONDS,
+  FOCUS_RELEASE_SECONDS,
+  UNDER_VOICE_GAIN,
+  onVoiceFocus,
+  voiceHasFocus,
+} from './voiceFocus'
 import { clampLevel } from './soundMixer'
 import { onHeartbeat, scheduleIn } from './heartbeat'
 import { isLowPowerDevice } from './motion'
 import type { RepeatMode } from './types'
+
+/**
+ * How much of an imported file's level is used.
+ *
+ * Somebody's own music is mastered as loud as a file can be, ten decibels and
+ * more above a spoken line and far above the generated ambiences the same
+ * fader governs. This puts the two on the same footing.
+ */
+export const IMPORT_TRIM = 0.4
 
 /** How long a generated ambience plays before a playlist moves on. */
 const BUILTIN_SEGMENT_MS = 150_000
@@ -113,6 +129,9 @@ export class MusicEngine {
   /** Detaches the heartbeat that keeps a media-element fade smooth when hidden. */
   private fadeRelease: (() => void) | null = null
 
+  /** The voice started or stopped while the element was already fading. */
+  private roomChanged = false
+
   private queue: TrackSource[] = []
   private queueIndex = 0
   private repeat: RepeatMode = 'all'
@@ -127,6 +146,8 @@ export class MusicEngine {
 
   constructor(bus: AudioBus) {
     this.bus = bus
+    // Generated sound steps back on the bus; a media element is not on it.
+    onVoiceFocus(() => this.makeRoom())
   }
 
   get isActive(): boolean {
@@ -317,9 +338,22 @@ export class MusicEngine {
     this.layers.clear()
   }
 
+  /** Move an imported track under the voice, or back up once it has finished. */
+  private makeRoom(): void {
+    if (!this.element || !this.active) return
+    // Mid-fade already: the fade lands first, then answers. See `rampElement`.
+    if (this.fadeTimer != null) {
+      this.roomChanged = true
+      return
+    }
+    const seconds = voiceHasFocus() ? FOCUS_ATTACK_SECONDS : FOCUS_RELEASE_SECONDS
+    this.rampElement(this.element, this.elementVolume(), seconds * 1000)
+  }
+
   /** What the media element's own volume should be, master times its trim. */
   private elementVolume(): number {
-    return Math.min(1, Math.max(0, this.volume * this.primaryLevel))
+    const room = voiceHasFocus() ? UNDER_VOICE_GAIN : 1
+    return Math.min(1, Math.max(0, this.volume * this.primaryLevel * IMPORT_TRIM * room))
   }
 
   /**
@@ -648,6 +682,10 @@ export class MusicEngine {
       }
       this.clearFadeTimer()
       onDone?.()
+      if (this.roomChanged) {
+        this.roomChanged = false
+        this.makeRoom()
+      }
     }
 
     this.fadeRelease = onHeartbeat(step)

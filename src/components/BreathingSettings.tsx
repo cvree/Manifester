@@ -135,7 +135,7 @@ export function BreathingSettings({
       {preferences.breathingEnabled && (
         <Toggle
           label="Cinematic typography"
-          description="Breathe in. Breathe out — set across the whole screen, resolving one letter at a time, opening as you fill and drawing back together as you empty. Enough on its own to follow with your eyes barely open."
+          description="Breathe in. Breathe out — set across the whole screen, resolving one letter at a time, opening as you fill and drawing back together as you empty. Enough on its own to follow with your eyes barely open. For breathing sessions without words; when your words are being read, they have the screen."
           checked={preferences.cinematicTypography}
           onChange={(cinematicTypography) => {
             onChange({ cinematicTypography })

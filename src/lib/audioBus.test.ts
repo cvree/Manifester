@@ -79,11 +79,10 @@ describe('the generated-sound mix', () => {
 
     /*
      * The ceiling itself is still the identity here: the only difference
-     * between the two paths is the deliberate makeup boost. Asserting the
-     * exact ratio is what keeps this a transparency test — if the boost ever
-     * grows enough to push this 0.45 probe past the linear region, the shaped
-     * peak stops being 1.5x the plain one and this fails, which is precisely
-     * the warning we want.
+     * between the two paths is the fixed trim. Asserting the exact ratio is
+     * what keeps this a transparency test — if the trim ever grows enough to
+     * push this 0.45 probe past the linear region, this fails, which is
+     * precisely the warning we want.
      */
     expect(peakOf(shaped.channels[0])).toBeCloseTo(
       peakOf(plain.channels[0]) * MUSIC_MAKEUP_GAIN,
@@ -201,13 +200,13 @@ describe('the generated-sound mix', () => {
     }
   })
 
-  it('lets Sound volume go to twice its old ceiling, clamped beyond that', async () => {
+  it('tops the background out at full and clamps anything beyond', async () => {
     await render(0.2, (ctx) => {
       const doubled = buildBusGraph(ctx, ctx.destination, MAX_MUSIC_VOLUME)
       expect(doubled.generated.gain.value).toBeCloseTo(
         MAX_MUSIC_VOLUME * MUSIC_MAKEUP_GAIN,
       )
-      expect(MAX_MUSIC_VOLUME).toBeCloseTo(2)
+      expect(MAX_MUSIC_VOLUME).toBeCloseTo(1)
 
       // A value past the ceiling is clamped there, not passed through raw —
       // otherwise a corrupt or hand-edited setting could drive the mix as hard
@@ -219,7 +218,7 @@ describe('the generated-sound mix', () => {
     })
   })
 
-  it('cannot emit above full scale even at the new, higher Sound ceiling', async () => {
+  it('cannot emit above full scale at the top of the fader', async () => {
     const { channels } = await render(
       1,
       (ctx) => {

@@ -196,10 +196,10 @@ export const DEFAULT_SETTINGS: LoopSettings = {
   recordingId: null,
   rate: 0.9,
   pitch: 1,
-  // Clear, but not full-volume on the first use in a dark room.
-  voiceVolume: 0.82,
-  // Present without arriving loudly in a dark room.
-  musicVolume: 0.4,
+  // The voice is the point of the app, so it starts at the top.
+  voiceVolume: 1,
+  // Under the words from the first moment somebody turns it on.
+  musicVolume: 0.3,
   repeatPauseSeconds: 3,
   repeat: true,
   timerMinutes: 10,

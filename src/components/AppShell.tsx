@@ -1,11 +1,18 @@
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
-import { useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+} from 'react-router'
 import { ErrorBoundary } from './ErrorBoundary'
 import { cx } from '../lib/cx'
 import { cue } from '../lib/feedback'
 import { useGamerMode, useIsCompact, useReducedMotion } from '../lib/motion'
+import { scrollToTop } from '../lib/smoothScroll'
 import { sceneFor, soundtrack } from '../lib/soundtrack'
 import { voiceForStyle } from '../lib/tts'
 import { useWarmVoice } from '../lib/tts/useWarmVoice'
@@ -44,6 +51,7 @@ const TABS = [
 export function AppShell() {
   const location = useLocation()
   const navigate = useNavigate()
+  const navigationType = useNavigationType()
   const { theme, toggleTheme, nightLight } = useTheme()
   const { draft, session, pause, resume } = useSession()
   const { preferences } = usePreferences()
@@ -55,6 +63,18 @@ export function AppShell() {
   const [navRevealed, setNavRevealed] = useState(false)
 
   const isPlaying = session.status === 'playing'
+
+  /*
+   * Every screen opens at its top. The page is one document, so the scroll
+   * position used to carry over: Read aloud sits below the words on a phone,
+   * and pressing it opened the player already scrolled past the stage. Going
+   * back is left to the browser, which knows where the reader was.
+   */
+  useLayoutEffect(() => {
+    if (navigationType !== 'POP') scrollToTop(true)
+    // The path alone: a query changing is the same screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname])
 
   /*
    * The voice, prepared out of whatever time the app is not otherwise using.
@@ -184,7 +204,7 @@ export function AppShell() {
           nudged sideways under a thumb. Below 360px the gaps close and the
           wordmark comes down a step. Nothing is hidden.
         */}
-        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 min-[360px]:gap-4">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 min-[360px]:gap-4">
           <NavLink
             to="/create"
             className="group flex shrink-0 items-center gap-2 rounded-2xl py-1 min-[360px]:gap-2.5 min-[360px]:pr-2"
@@ -401,7 +421,7 @@ export function AppShell() {
             setNavRevealed(true)
           }}
           aria-label="Show navigation"
-          className="fixed inset-x-0 bottom-0 z-30 mx-auto flex h-11 w-32 items-end justify-center pb-2 lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 mx-auto [@media(max-height:480px)]:mr-0 flex h-11 w-32 items-end justify-center pb-2 lg:hidden"
           style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
         >
           <span

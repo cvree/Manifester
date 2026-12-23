@@ -9,6 +9,11 @@
  * never downloads it, and if the import fails we can still produce a WAV.
  */
 
+import {
+  FOCUS_ATTACK_SECONDS,
+  FOCUS_RELEASE_SECONDS,
+  UNDER_VOICE_GAIN,
+} from '../lib/voiceFocus'
 import type { EncodeRequest, EncodeResponse } from '../lib/exportTypes'
 
 /** One MP3 frame. Encoding in whole frames keeps lamejs happy. */
@@ -128,6 +133,14 @@ async function run(request: EncodeRequest): Promise<void> {
   const wavChunks: Int16Array<ArrayBuffer>[] = []
   const block = new Int16Array(BLOCK)
 
+  /*
+   * The bed steps back under the words here exactly as it does in the app: down
+   * quickly as a line begins, back slowly once it has finished.
+   */
+  let room = 1
+  const attack = 1 - Math.exp(-1 / (sampleRate * (FOCUS_ATTACK_SECONDS / 3)))
+  const release = 1 - Math.exp(-1 / (sampleRate * (FOCUS_RELEASE_SECONDS / 3)))
+
   let position = 0
   let lastReported = -1
 
@@ -141,16 +154,13 @@ async function run(request: EncodeRequest): Promise<void> {
 
     for (let i = 0; i < count; i += 1) {
       const at = position + i
+      const withinCycle = cycleLength > 0 ? at % cycleLength : 0
+      const speaking = voiceVolume > 0 && withinCycle < voiceLength
+      room += speaking ? (UNDER_VOICE_GAIN - room) * attack : (1 - room) * release
+
       let sample = 0
-
-      if (bedLength > 0) sample += loopBed[at % bedLength] * musicVolume
-
-      if (cycleLength > 0) {
-        const withinCycle = at % cycleLength
-        if (withinCycle < voiceLength) {
-          sample += voice[withinCycle] * voiceVolume
-        }
-      }
+      if (bedLength > 0) sample += loopBed[at % bedLength] * musicVolume * room
+      if (speaking) sample += voice[withinCycle] * voiceVolume
 
       sample *= masterGain
 
