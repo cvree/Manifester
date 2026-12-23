@@ -92,10 +92,17 @@ export function scrollToCentre(target: Element | null): void {
   scrollToSection(target, gap)
 }
 
-/** Back to the top of the page. */
-export function scrollToTop(): void {
+/**
+ * Back to the top of the page. `instant` is for arriving on a new screen,
+ * which should already be at its top rather than be seen travelling there.
+ */
+export function scrollToTop(instant = false): void {
   if (instance) {
-    instance.scrollTo(0)
+    instance.scrollTo(0, { immediate: instant, force: instant })
+    return
+  }
+  if (instant) {
+    window.scrollTo(0, 0)
     return
   }
   window.scrollTo({

@@ -23,6 +23,7 @@ import { AudioBus } from '../lib/audioBus'
 import { configureBreath, setBreathActive } from '../lib/breathEngine'
 import { liveBreathVoice } from '../lib/breathAudio'
 import { sleepLevel } from '../lib/sleep'
+import { setVoiceSpeaking } from '../lib/voiceFocus'
 import { setCueDucking } from '../lib/feedback'
 import { beat } from '../lib/heartbeat'
 import {
@@ -732,6 +733,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
        * between phrases so it cannot flutter; see `DUCK_HOLD_MS`.
        */
       soundtrack.setDucked(status.speaking)
+      // And so does everything else: background, rhythm, imports, breath.
+      setVoiceSpeaking(status.speaking)
     })
 
     return () => {

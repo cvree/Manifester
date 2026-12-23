@@ -23,6 +23,7 @@
  * reliably happy with.
  */
 
+import { clipLift, voiceChannel } from '../voiceChannel'
 import { clampPlaybackRate } from './shape'
 import type { SpeakOutcome } from './types'
 
@@ -65,6 +66,8 @@ const WATCHDOG_GRACE_MS = 400
 
 interface Active {
   source: AudioBufferSourceNode
+  /** Matches this clip's loudness to every other line. See `voiceChannel`. */
+  lift: GainNode
   gain: GainNode
   settle: (outcome: SpeakOutcome) => void
   /** Context time the clip is due to finish, for the stall watchdog. */
@@ -204,13 +207,20 @@ export class AudioPlayer {
 
     const volume = clamp01(options.volume ?? 1)
     const rate = clampPlaybackRate(options.playbackRate ?? 1)
+    const channel = voiceChannel(ctx)
     const gain = ctx.createGain()
-    gain.connect(ctx.destination)
+    gain.connect(channel.input)
+
+    // The clip's own loudness is corrected on a node of its own, so the gain
+    // above stays exactly the level somebody chose and a live fader is a ramp.
+    const lift = ctx.createGain()
+    lift.gain.value = clipLift(buffer)
+    lift.connect(gain)
 
     const source = ctx.createBufferSource()
     source.buffer = buffer
     source.playbackRate.value = rate
-    source.connect(gain)
+    source.connect(lift)
 
     /*
      * A clip that interrupted another waits for that one's fade to finish.
@@ -241,6 +251,7 @@ export class AudioPlayer {
 
     const active: Active = {
       source,
+      lift,
       gain,
       settle,
       endsAt: startAt + buffer.duration / rate,
@@ -407,6 +418,7 @@ export class AudioPlayer {
 function disconnect(active: Active): void {
   try {
     active.source.disconnect()
+    active.lift.disconnect()
     active.gain.disconnect()
   } catch {
     /* Disconnecting twice is harmless and throws on some engines. */

@@ -52,15 +52,13 @@ import { findTrack, type SoundtrackTrackId } from './tracks'
  * The loudest the music is ever allowed to be, as a fraction of full scale.
  *
  * The slider reads 0–100% of *this*, not of the hardware. These files are
- * mastered to within a decibel of full scale, so at the default level of 40%
- * the music peaks around 0.12 — the "you can hear it if you listen for it"
- * that the design asks for — and even somebody who pushes the slider to the
- * top lands well under the spoken voice, which does not pass through here and
- * is not attenuated by anything.
+ * mastered to within a decibel of full scale and near −11 LUFS, so the old 0.3
+ * put the top of the slider level with a spoken line. At 0.15 the loudest the
+ * music can be is about ten decibels under the voice before it ducks at all.
  */
-export const MAX_SOUNDTRACK_GAIN = 0.3
+export const MAX_SOUNDTRACK_GAIN = 0.15
 
-/** Where the slider starts: about 12% of full scale. */
+/** Where the slider starts, once somebody has turned the music on. */
 export const DEFAULT_SOUNDTRACK_LEVEL = 0.4
 
 /** How long one piece takes to become another. */
@@ -91,13 +89,13 @@ const SCENE_SETTLE_MS = 400
 /**
  * How far the music steps back under a spoken line, and how quickly.
  *
- * A third of its level is enough that the words sit clearly on top and little
- * enough that the room does not disappear from under them. The attack is
+ * A fifth of its level: present if you listen for it, and never something the
+ * words have to be picked out of. The attack is
  * deliberately slower than a limiter's — this is not gain control, it is the
  * music making space — and the recovery is slower still, so the end of a line
  * is not a swell.
  */
-const DUCK_LEVEL = 0.3
+const DUCK_LEVEL = 0.2
 const DUCK_ATTACK_SECONDS = 0.4
 const DUCK_RELEASE_SECONDS = 1.8
 

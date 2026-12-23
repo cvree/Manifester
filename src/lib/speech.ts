@@ -30,7 +30,7 @@ const MAX_CHUNK_CHARS = 180
  * recorded voice really is mixed inside this app — and it already has a better
  * answer. `masterGainFor` in `exportAudio.ts` normalises the finished mix, so
  * pushing the voice past 1 there changes nothing but its *balance* against the
- * bed, which is what the Sound slider is for: `MAX_MUSIC_VOLUME` is still 2.
+ * bed, which is what the Sound slider is for.
  * Nothing needs a voice setting above 1, so nothing offers one.
  *
  * `LIVE_VOICE_VOLUME_CAP` stays as its own name because it means something

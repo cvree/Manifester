@@ -435,7 +435,7 @@ export function CreateRoute() {
         One column until there is genuinely room for two; between a phone and
         a laptop the column is capped and centred rather than stretched.
       */}
-      <div className="mx-auto grid max-w-2xl grid-cols-[minmax(0,1fr)] gap-6 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-10 xl:grid-cols-[minmax(0,1fr)_25rem] xl:gap-14">
+      <div className="mx-auto grid max-w-2xl grid-cols-[minmax(0,1fr)] gap-6 lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-10">
         <header data-rise className="pt-2 lg:col-start-1">
           <h1 className="type-display">Your words</h1>
           <p className="type-body mt-3 max-w-[44ch]">
@@ -522,8 +522,8 @@ export function CreateRoute() {
               >
                 <span
                   className={cx(
-                    'absolute top-[3px] h-[1.125rem] w-[1.125rem] rounded-full bg-[var(--bg-0)] shadow-sm transition-[left] duration-150 ease-out',
-                    repeat ? 'left-[1.5rem]' : 'left-[3px]',
+                    'absolute top-[3px] h-[1.125rem] w-[1.125rem] rounded-full shadow-sm transition-[left,background-color] duration-150 ease-out',
+                    repeat ? 'left-[1.5rem] bg-[var(--bg-0)]' : 'left-[3px] bg-[var(--knob)]',
                   )}
                 />
               </span>
@@ -556,7 +556,7 @@ export function CreateRoute() {
             <FieldLabel htmlFor="loop-title">Name (optional)</FieldLabel>
             <TextField
               id="loop-title"
-              className="type-spoken text-[1.06rem]"
+              className="type-spoken field-on-canvas text-[1.06rem]"
               value={draft.title}
               placeholder={canStart ? autoTitle(draft.text) : 'Morning steadiness'}
               maxLength={80}
@@ -572,6 +572,7 @@ export function CreateRoute() {
         */}
         <div data-rise className="lg:col-start-1">
           <Disclosure
+            raised
             title="Help me write"
             summary="Starter lines, and two buttons that build on your words"
           >

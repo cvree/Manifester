@@ -1,7 +1,7 @@
 import { loadStoredDraft, saveStoredDraft } from './draftStore'
 import { normaliseSettings } from './loops'
 import * as storage from './storage'
-import type { LoopSettings, SavedLoop, SoundConfig } from './types'
+import { DEFAULT_SETTINGS, type LoopSettings, type SavedLoop, type SoundConfig } from './types'
 
 /**
  * Nothing under the voice unless somebody put it there.
@@ -72,4 +72,41 @@ export async function quietSavedStateOnce(loops: SavedLoop[]): Promise<SavedLoop
 
   storage.writeLocal(RESET_KEY, '1')
   return quieted
+}
+
+/*
+ * The voice, brought to the top once.
+ *
+ * It used to start at 82%, and that number was written into every loop anybody
+ * saved without touching the fader. Exactly 0.82 is therefore the app's old
+ * default rather than a choice in all but the rarest case, so
+ * it becomes the new one. Any other level is somebody's own and is left alone.
+ */
+const VOICE_KEY = 'voice-first-v1'
+const OLD_DEFAULT_VOICE = 0.82
+
+export function voiceRaised<T extends Pick<LoopSettings, 'voiceVolume'>>(settings: T): T {
+  return settings.voiceVolume === OLD_DEFAULT_VOICE
+    ? { ...settings, voiceVolume: DEFAULT_SETTINGS.voiceVolume }
+    : settings
+}
+
+export async function raiseSavedVoiceOnce(loops: SavedLoop[]): Promise<SavedLoop[]> {
+  if (storage.readLocal(VOICE_KEY)) return loops
+
+  const raised = loops.map(voiceRaised)
+  await Promise.all(
+    raised
+      .filter((loop, index) => loop !== loops[index])
+      .map((loop) => storage.putLoop(loop).catch(() => undefined)),
+  )
+
+  const last = await storage.loadLastSettings()
+  if (last) await storage.saveLastSettings(voiceRaised(normaliseSettings(last)))
+
+  const draft = loadStoredDraft()
+  if (draft) saveStoredDraft({ ...draft, settings: voiceRaised(draft.settings) })
+
+  storage.writeLocal(VOICE_KEY, '1')
+  return raised
 }

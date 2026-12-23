@@ -12,17 +12,20 @@
  * passes through one protective ceiling before the speakers:
  *
  *     ambience ─┐
- *               ├─→ generated (sound volume) ─→ ceiling ─→ master ─┐
- *      rhythm ──┘                                                  ├─→ output
- *                          soundtrack ─→ soundtrack ceiling ───────┘
+ *               ├─→ generated (sound volume) ─→ focus ─→ ceiling ─→ master ─┐
+ *      rhythm ──┘                                                           ├─→ output
+ *                          soundtrack ─→ soundtrack ceiling ────────────────┘
+ *
+ * `focus` is the voice coming first: it takes everything generated down while
+ * a line is being spoken and lets it back afterwards. See `voiceFocus.ts`.
  *
  * Two things reach the output without joining that sum, and for the same
  * reason in both cases: they are not part of the ritual's mix and must not be
  * governed by its volume.
  *
- * The spoken affirmation does not travel through here at all — speech
- * synthesis happens outside the page — so the voice is never squashed by the
- * ceiling and stays the clearest thing in the room.
+ * The spoken affirmation has a channel of its own, `voiceChannel.ts`, or for a
+ * device voice is spoken outside the page altogether — so the voice is never
+ * squashed by this ceiling and stays the clearest thing in the room.
  *
  * The soundtrack has its own branch and its own ceiling. Joining the generated
  * mix would tie the music to the Sound slider, which is a different control
@@ -41,6 +44,12 @@ import {
   releaseMediaChannel,
   wake,
 } from './audioSession'
+import {
+  FOCUS_ATTACK_SECONDS,
+  FOCUS_RELEASE_SECONDS,
+  UNDER_VOICE_GAIN,
+  onVoiceFocus,
+} from './voiceFocus'
 import { registerClockSource, releaseClockSource } from './heartbeat'
 
 /** Short enough to feel immediate on a slider, long enough not to step. */
@@ -56,38 +65,26 @@ const RAMP_SECONDS = 0.12
 const PARK_FADE_SECONDS = 0.5
 
 /**
- * The ceiling for the "Sound" volume setting.
+ * The top of the "Background" fader.
  *
- * Unlike the spoken voice, ambience and the brainwave rhythm are both fully
- * inside this app's own Web Audio graph, so there is no platform limit stopping
- * this from going past 1 — the soft-clip ceiling `createSoftCeiling` builds
- * below is what keeps the result from ever clipping, however loud the setting.
+ * It used to be 2, with a further 1.5 of makeup behind it, and that made the
+ * top of the range nearly ten decibels louder than the spoken voice could ever
+ * be. The background is there to sit under somebody's words, so the loudest it
+ * can be asked for is now a level the words still stand clear of. A setting
+ * saved above this is read as this.
  */
-export const MAX_MUSIC_VOLUME = 2
+export const MAX_MUSIC_VOLUME = 1
 
 /**
- * A fixed boost applied to everything generated, on top of the user's setting.
+ * A fixed trim on everything generated, after the user's setting.
  *
- * The mix was built conservatively and left most of its headroom unused: the
- * loudest soundscape at 100% peaked around 0.33 against a ceiling that stays
- * perfectly linear all the way to 0.7. That is roughly 6 dB of room nobody was
- * using, and it made the app feel quiet even with the slider at the top —
- * especially on a phone, where the ambience competes with a room.
- *
- * 1.5 is the largest boost that keeps normal listening *entirely inside* that
- * linear region, and staying inside it is not merely a nicety about
- * distortion. The ceiling is transparent below 0.7, which is what allows it to
- * sit in the path of a binaural pair without altering the channel separation
- * the beat depends on — see `createSoftCeiling`. Push ordinary content into
- * the knee and the brainwave rhythm is the thing that quietly degrades. So the
- * boost stops where transparency does; only someone deliberately at the very
- * top of the slider reaches the knee, and the ceiling guarantees even that
- * cannot clip.
- *
- * It lives here rather than in the presets so every generated source — every
- * ambience, the rhythm, and anything added later — gets it in one place.
+ * Unity: the presets are built quiet and the ceiling below stays perfectly
+ * linear up to 0.7, which is what lets a binaural pair through with its channel
+ * separation intact — see `createSoftCeiling`. It stays a named constant so the
+ * whole bed can be moved in one place; anything above 1 has to keep ordinary
+ * content inside that linear region.
  */
-export const MUSIC_MAKEUP_GAIN = 1.5
+export const MUSIC_MAKEUP_GAIN = 1
 
 export interface BusGraph {
   /** Final trim, wired to the context's output. */
@@ -96,6 +93,8 @@ export interface BusGraph {
   ceiling: WaveShaperNode
   /** Carries the user's master sound volume. */
   generated: GainNode
+  /** Steps the whole generated mix back under a spoken line. */
+  focus: GainNode
   /** Where ambient soundscapes connect. */
   music: GainNode
   /** Where the brainwave rhythm connects. */
@@ -124,7 +123,11 @@ export function buildBusGraph(
 
   const generated = ctx.createGain()
   generated.gain.value = busGainFor(soundVolume)
-  generated.connect(ceiling)
+
+  const focus = ctx.createGain()
+  focus.gain.value = 1
+  generated.connect(focus)
+  focus.connect(ceiling)
 
   const music = ctx.createGain()
   music.gain.value = 1
@@ -141,13 +144,15 @@ export function buildBusGraph(
   soundtrack.gain.value = 1
   soundtrack.connect(soundtrackCeiling)
 
-  return { master, ceiling, generated, music, rhythm, soundtrack, soundtrackCeiling }
+  return { master, ceiling, generated, focus, music, rhythm, soundtrack, soundtrackCeiling }
 }
 
 export class AudioBus {
   private ctx: AudioContext | null = null
   private graph: BusGraph | null = null
   private musicLevel = 0.4
+  /** Stops listening for the voice. */
+  private unfocus: (() => void) | null = null
   /** Removes the listeners that keep the context running. */
   private release: (() => void) | null = null
   /**
@@ -256,6 +261,7 @@ export class AudioBus {
       this.ctx = new Ctor()
       this.graph = buildBusGraph(this.ctx, this.ctx.destination, this.musicLevel)
       this.release = keepAwake(this.ctx, () => this.wantsClock())
+      this.unfocus = onVoiceFocus((focused) => this.makeRoom(focused))
     }
 
     // The audio thread is the one clock a hidden tab cannot slow down, and
@@ -309,6 +315,17 @@ export class AudioBus {
         this.ctx.currentTime,
       )
     }
+  }
+
+  /** Take the generated mix down under the voice, or let it back. */
+  private makeRoom(focused: boolean): void {
+    if (!this.graph || !this.ctx) return
+    fadeParam(
+      this.graph.focus.gain,
+      focused ? UNDER_VOICE_GAIN : 1,
+      focused ? FOCUS_ATTACK_SECONDS : FOCUS_RELEASE_SECONDS,
+      this.ctx.currentTime,
+    )
   }
 
   get musicVolume(): number {
@@ -442,6 +459,8 @@ export class AudioBus {
     if (!this.ctx) return
     this.release?.()
     this.release = null
+    this.unfocus?.()
+    this.unfocus = null
     releaseClockSource(this.ctx)
     void this.ctx.close().catch(() => undefined)
     this.ctx = null
@@ -455,7 +474,7 @@ function clampMusicVolume(value: number): number {
 
 /**
  * The setting as the mix should hear it. The clamp is on the user's value, so
- * the slider still reads 0–200%; the boost is applied after, where it cannot
+ * the slider reads what was chosen; the trim is applied after, where it cannot
  * be mistaken for something the person chose.
  */
 function busGainFor(value: number): number {

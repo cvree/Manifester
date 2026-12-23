@@ -86,7 +86,8 @@ export function PackGallery({
         className={cx(
           layout === 'strip'
             ? 'no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:-mx-1 sm:px-1'
-            : 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3',
+            : // An odd one out at the end takes the row, never half of it.
+              'grid gap-3 sm:grid-cols-2 lg:grid-cols-3 sm:max-lg:[&>:last-child:nth-child(odd)]:col-span-2 lg:[&>:last-child:nth-child(3n+1)]:col-span-3',
         )}
         data-lenis-prevent={layout === 'strip' ? '' : undefined}
       >

@@ -1,4 +1,5 @@
 import { isBuiltInAmbientId, isRainCharacter } from './ambient'
+import { MAX_MUSIC_VOLUME } from './audioBus'
 import { normaliseBrainwave } from './brainwaveAudio'
 import { createId } from './format'
 import { clampLevel, MAX_ACTIVE_LAYERS } from './soundMixer'
@@ -288,6 +289,11 @@ export function normaliseSettings(settings: Partial<LoopSettings>): LoopSettings
         : 'studio',
     voiceVolume: clampVoiceVolume(
       settings.voiceVolume ?? DEFAULT_SETTINGS.voiceVolume,
+    ),
+    // The fader used to run to twice this. See `MAX_MUSIC_VOLUME`.
+    musicVolume: Math.min(
+      MAX_MUSIC_VOLUME,
+      Math.max(0, settings.musicVolume ?? DEFAULT_SETTINGS.musicVolume),
     ),
     // Anything saved before `repeat` existed was a loop. Only an explicit
     // `false` means "once".

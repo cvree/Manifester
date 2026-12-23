@@ -82,9 +82,9 @@ export function Toggle({
       >
         <span
           className={cx(
-            'absolute top-[3px] h-[1.125rem] w-[1.125rem] rounded-full bg-[var(--bg-0)] shadow-sm',
-            'transition-[left] duration-[120ms] ease-out',
-            shown ? 'left-[1.5rem]' : 'left-[3px]',
+            'absolute top-[3px] h-[1.125rem] w-[1.125rem] rounded-full shadow-sm',
+            'transition-[left,background-color] duration-[120ms] ease-out',
+            shown ? 'left-[1.5rem] bg-[var(--bg-0)]' : 'left-[3px] bg-[var(--knob)]',
           )}
         />
       </span>
